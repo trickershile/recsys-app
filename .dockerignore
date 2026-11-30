@@ -1,0 +1,12 @@
+.venv
+.venv-1
+__pycache__
+**/__pycache__
+*.pyc
+**/PaxHeaders*
+.git
+.env
+.pytest_cache
+*.log
+README.md
+Makefile

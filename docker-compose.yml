@@ -1,0 +1,105 @@
+x-worker: &worker-common
+  build: .
+  restart: unless-stopped
+  command: python worker.py
+  environment:
+    MODEL_PATH: /app/model/model.pth
+    RABBITMQ_HOST: rabbitmq
+    RABBITMQ_PORT: 5672
+    QUEUE_NAME: ${QUEUE_NAME:-recsys_events}
+    API_URL: http://api:8000
+  volumes:
+    - model_data:/app/model
+  depends_on:
+    rabbitmq:
+      condition: service_healthy
+    api:
+      condition: service_healthy
+  networks: [recsys-net]
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq-recsys
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [recsys-net]
+
+  api:
+    build: .
+    container_name: recsys-api
+    restart: unless-stopped
+    # 2 workers: HA ante fallo de proceso + más throughput. Los pesos se
+    # sincronizan por mtime de model.pth (load_model_hot).
+    command: python -m uvicorn api:app --host 0.0.0.0 --port 8000 --workers 2 --no-access-log
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: /app/model/model.pth
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      QUEUE_NAME: ${QUEUE_NAME:-recsys_events}
+    volumes:
+      - model_data:/app/model
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [recsys-net]
+
+  worker:
+    <<: *worker-common
+
+  worker-2:
+    <<: *worker-common
+
+  streamlit:
+    build: .
+    container_name: recsys-streamlit
+    restart: unless-stopped
+    command: >-
+      streamlit run app.py
+      --server.address 0.0.0.0
+      --server.port 8501
+      --browser.gatherUsageStats false
+      --theme.base light
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health', timeout=2)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [recsys-net]
+
+volumes:
+  rabbitmq_data:
+  model_data:
+
+networks:
+  recsys-net:
+    driver: bridge

@@ -1,0 +1,14 @@
+# API + laboratorio
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30,<1
+pydantic>=2.9,<3
+
+# Mensajería y ML
+pika>=1.3,<2
+torch>=2.2,<3
+numpy>=1.26,<3
+pandas>=2.2,<4
+
+# Frontend Streamlit (antes faltaba en este archivo)
+streamlit>=1.60,<2
+requests>=2.31,<3

@@ -1,0 +1,7 @@
+id,nombre,categoria,precio,pop,icono,desc,specs,color
+SKU-001,Zapatillas Running Carbon,Deporte,68990,0.86,👟,Amortiguación reactiva para entrenamiento diario.,Peso 245 g|Drop 8 mm|Malla transpirable,#10b981
+SKU-002,Chaqueta Outdoor Gore-Tex,Outdoor,115000,0.62,🧥,Impermeable cortaviento para alta montaña.,Membrana 3 capas|Costuras selladas|Capucha ajustable,#0ea5e9
+SKU-003,Audífonos Sport ANC Pro,Tecnología,39990,0.91,🎧,Cancelación activa y resistencia al sudor IPX7.,ANC adaptativo|36 h batería|IPX7,#8b5cf6
+SKU-004,Mochila Urbana Antirrobo,Accesorios,44990,0.74,🎒,Compartimento acolchado 16'' con puerto USB.,18 L capacidad|Puerto USB|Cierre antirrobo,#f59e0b
+SKU-005,Smartwatch GPS Multisport,Tecnología,89990,0.83,⌚,Monitoreo cardíaco continuo y métricas VO2.,GPS dual banda|VO2 max|7 días batería,#ef4444
+SKU-006,Botella Térmica Acero 1L,Deporte,19990,0.79,🧴,Mantiene temperatura fría hasta por 24 horas.,Acero inoxidable|24 h frío|Boca ancha,#14b8a6
