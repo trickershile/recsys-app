@@ -28,7 +28,13 @@ from recsys_core.config import (
     MODEL_PATH,
     OPTIMIZERS,
 )
-from recsys_core.data import make_training_data
+from recsys_core.aiaas import (
+    prescribe as aiaas_prescribe,
+    status as aiaas_status,
+)
+from recsys_core.business import simulate_business
+from recsys_core.data import CATALOGO, build_cold_start_candidates, make_training_data
+from recsys_core.prescriptive import prescribe_ranked, prescriptions_summary
 from recsys_core.model import (
     HybridRecommenderNet,
     architecture,
@@ -134,9 +140,12 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="RecSys Híbrido E-Commerce — API + Laboratorio",
-    version="2.1.0",
-    description="Inferencia PyTorch, cola RabbitMQ, reentrenamiento en caliente y SLO de latencia.",
+    title="RecSys Híbrido E-Commerce — API empresarial + Laboratorio",
+    version="3.0.0",
+    description=(
+        "Inferencia PyTorch, prescripción determinista, adaptador AIaaS, "
+        "cola RabbitMQ, reentrenamiento en caliente y SLO de latencia."
+    ),
     lifespan=lifespan,
 )
 
@@ -155,7 +164,8 @@ async def observe_latency(request: Request, call_next):
         with _metrics_lock:
             _samples.append((time.time(), elapsed_ms))
             _counters["total"] += 1
-            if status >= 400:
+            # Los 4xx son validación del cliente, no fallos de disponibilidad.
+            if status >= 500:
                 _counters["errors"] += 1
     return response  # pragma: no cover
 
@@ -176,6 +186,14 @@ class RecommendRequest(BaseModel):
     user_id: str
     candidates: list[FeatureVector] = Field(min_length=1, max_length=200)
     threshold: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class PrescribeRequest(RecommendRequest):
+    include_aiaas: bool = False
+
+
+class DashboardRequest(RecommendRequest):
+    include_aiaas: bool = False
 
 
 class UserEvent(BaseModel):
@@ -291,9 +309,8 @@ def report_worker_stats(stats: WorkerStats) -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/verify/hybrid")
-async def verify_hybrid() -> dict[str, Any]:
-    """Verificación ejecutable del sistema híbrido (no solo documentación)."""
+def _hybrid_payload() -> dict[str, Any]:
+    """Verificación ejecutable del sistema híbrido (reutilizada por /v1/dashboard)."""
     model, importances, fingerprint = current_snapshot()
     shapes = [list(layer["shape"]) for layer in state_summary(model)["layers"]]
     queue = _mq.stats()
@@ -319,11 +336,15 @@ async def verify_hybrid() -> dict[str, Any]:
     }
 
 
+@app.get("/verify/hybrid")
+async def verify_hybrid() -> dict[str, Any]:
+    return _hybrid_payload()
+
+
 # ---------------------------------------------------------------------------
-# Inferencia
+# Inferencia y capa empresarial v1
 # ---------------------------------------------------------------------------
-@app.post("/recommend")
-async def get_recommendations(req: RecommendRequest) -> dict[str, Any]:
+def _recommend_payload(req: RecommendRequest) -> dict[str, Any]:
     started = time.perf_counter()
     model, current_importances, current_fingerprint = current_snapshot()
     probs = predict_batch(model, _vectorize(req.candidates))
@@ -348,12 +369,143 @@ async def get_recommendations(req: RecommendRequest) -> dict[str, Any]:
     }
 
 
+def _context_by_product(req: RecommendRequest) -> dict[str, dict[str, Any]]:
+    return {
+        c.product_id: {
+            "views": c.past_views_product,
+            "cart": c.past_cart_adds,
+            "affinity": c.user_category_affinity,
+            "price_ratio": c.price_ratio_user_avg,
+        }
+        for c in req.candidates
+    }
+
+
+def _prescriptions_payload(
+    req: RecommendRequest, include_aiaas: bool = False
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    recommendation = _recommend_payload(req)
+    context = _context_by_product(req)
+    prescriptions = prescribe_ranked(
+        recommendation["recommendations"],
+        catalog=CATALOGO,
+        context_by_product=context,
+        limit=len(recommendation["recommendations"]),
+    )
+    # AIaaS se aplica solo a la mejor acción: mantiene el SLO y demuestra el
+    # contrato sin multiplicar llamadas externas por producto.
+    if include_aiaas and prescriptions:
+        top = prescriptions[0]
+        prescriptions[0] = aiaas_prescribe(
+            user_id=req.user_id,
+            product_id=top["product_id"],
+            purchase_probability=top["purchase_probability"],
+            context=context.get(top["product_id"], {}),
+            local=top,
+        )
+    return recommendation, prescriptions
+
+
+def _dashboard_payload(req: RecommendRequest, include_aiaas: bool = False) -> dict[str, Any]:
+    recommendation, prescriptions = _prescriptions_payload(req, include_aiaas)
+    hybrid = _hybrid_payload()
+    business = simulate_business(
+        recommendation["recommendations"],
+        prescriptions,
+        recommendation["model_fingerprint"],
+        catalog=CATALOGO,
+    )
+    return {
+        "user_id": req.user_id,
+        "threshold": req.threshold,
+        "model_fingerprint": recommendation["model_fingerprint"],
+        "recommendations": recommendation["recommendations"],
+        "prescriptions": prescriptions,
+        "prescription_summary": prescriptions_summary(prescriptions),
+        "business": business,
+        "quality": {
+            "hybrid_ok": hybrid["hybrid_ok"],
+            "checks": hybrid["checks"],
+            "slo_met": hybrid["latency"]["p95_ms"] < 200,
+            "p95_ms": hybrid["latency"]["p95_ms"],
+            "p99_ms": hybrid["latency"]["p99_ms"],
+            "latency": hybrid["latency"],
+            "fingerprint": hybrid["fingerprint"],
+        },
+        "bus": hybrid["queue"],
+        "aiaas": aiaas_status(),
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+@app.post("/recommend")
+async def get_recommendations(req: RecommendRequest) -> dict[str, Any]:
+    return _recommend_payload(req)
+
+
+@app.post("/v1/recommend")
+async def get_recommendations_v1(req: RecommendRequest) -> dict[str, Any]:
+    """Ruta versionada para consumo empresarial (compatible con /recommend)."""
+    return _recommend_payload(req)
+
+
+@app.post("/v1/prescribe")
+async def prescribe_endpoint(req: PrescribeRequest) -> dict[str, Any]:
+    """Ranking + siguiente mejor acción (descuento, bundle, recompra...)."""
+    recommendation, prescriptions = _prescriptions_payload(req, req.include_aiaas)
+    return {
+        **recommendation,
+        "prescriptions": prescriptions,
+        "prescription_summary": prescriptions_summary(prescriptions),
+        "aiaas": aiaas_status(),
+    }
+
+
+@app.post("/v1/dashboard")
+async def dashboard_endpoint(req: DashboardRequest) -> dict[str, Any]:
+    """Payload completo del dashboard ejecutivo para una sesión concreta."""
+    return _dashboard_payload(req, req.include_aiaas)
+
+
+@app.get("/v1/dashboard")
+async def dashboard_default(
+    user_id: str = "USR-9999",
+    threshold: float = 0.5,
+    include_aiaas: bool = False,
+) -> dict[str, Any]:
+    """Dashboard agregado con candidatos cold-start (sin estado de sesión)."""
+    req = RecommendRequest(
+        user_id=user_id,
+        candidates=[FeatureVector(**c) for c in build_cold_start_candidates()],
+        threshold=threshold,
+    )
+    return _dashboard_payload(req, include_aiaas)
+
+
+@app.get("/v1/aiaas/status")
+async def aiaas_status_endpoint(probe: bool = False) -> dict[str, Any]:
+    """Estado del adaptador AIaaS; ``probe=true`` comprueba el proveedor."""
+    return aiaas_status(probe=probe)
+
+
 @app.post("/events")
 def publish_event(event: UserEvent) -> dict[str, Any]:
     result = _mq.publish(event.model_dump(exclude_none=True))
     if result["status"] != "queued":
         raise HTTPException(status_code=503, detail=result)
     return result
+
+
+@app.post("/v1/events")
+def publish_event_v1(event: UserEvent) -> dict[str, Any]:
+    """Alias versionado del publicador durable de RabbitMQ."""
+    return publish_event(event)
+
+
+@app.get("/v1/bus/stats")
+async def bus_stats_v1() -> dict[str, Any]:
+    """Estado del bus para integraciones empresariales."""
+    return _mq.stats()
 
 
 # ---------------------------------------------------------------------------

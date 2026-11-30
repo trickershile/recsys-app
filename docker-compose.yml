@@ -52,6 +52,11 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       QUEUE_NAME: ${QUEUE_NAME:-recsys_events}
+      AIAAS_ENABLED: ${AIAAS_ENABLED:-0}
+      AIAAS_BASE_URL: ${AIAAS_BASE_URL:-}
+      AIAAS_API_KEY: ${AIAAS_API_KEY:-}
+      AIAAS_TIMEOUT_SECONDS: ${AIAAS_TIMEOUT_SECONDS:-1.5}
+      AIAAS_SERVICE_MODEL: ${AIAAS_SERVICE_MODEL:-recsys-prescriptive-v1}
     volumes:
       - model_data:/app/model
     depends_on:

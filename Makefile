@@ -1,4 +1,4 @@
-.PHONY: help up down logs restart api worker ui test latency verify check
+.PHONY: help up down logs restart api worker ui test latency verify check qa report docker-qa
 
 help:
 	@echo "Comandos disponibles:"
@@ -11,6 +11,8 @@ help:
 	@echo "  make test    - pruebas del núcleo"
 	@echo "  make latency - prueba de carga + verificación híbrida"
 	@echo "  make verify  - verificación híbrida (API_URL, por defecto :8014)"
+	@echo "  make qa      - QA de 10 pasos con evidencia en reports/"
+	@echo "  make report  - QA rápida (sin ráfaga) y resumen del reporte"
 	@echo "  make check   - compila todos los módulos"
 
 up:
@@ -41,7 +43,14 @@ latency:
 	python tests/latency_check.py
 
 verify:
-	curl -s $${API_URL:-http://127.0.0.1:8014}/verify/hybrid
+	python -c "import os,requests; b=os.getenv('API_URL','http://127.0.0.1:8014').rstrip('/'); r=requests.get(b+'/verify/hybrid',timeout=5); print(r.json()); raise SystemExit(0 if r.ok else 1)"
+
+qa:
+	python tests/qa_10_steps.py
+
+report:
+	python tests/qa_10_steps.py --skip-load
+	@echo "Evidencia: reports/qa_10_steps.json y reports/qa_10_steps.md"
 
 check:
-	python -m compileall -q api.py app.py worker.py recsys_core tests
+	python -m compileall -q api.py worker.py app.py recsys_core tests aws

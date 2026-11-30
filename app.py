@@ -14,13 +14,17 @@ import json
 import time
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import requests
 import streamlit as st
 
+from recsys_core.aiaas import status as aiaas_status
+from recsys_core.business import simulate_business
 from recsys_core.config import API_URL, FEATURE_LABELS, FEATURE_NAMES, LOSSES, OPTIMIZERS
+from recsys_core.prescriptive import prescribe_ranked, prescriptions_summary
 from recsys_core.model import (
     configure_runtime,
     feature_importances,
@@ -265,6 +269,41 @@ def cached_hybrid_check() -> dict[str, Any]:
     return data or {"hybrid_ok": False, "error": error}
 
 
+@st.cache_data(ttl=10, show_spinner=False)
+def cached_dashboard(
+    user_id: str, candidates_json: str, threshold: float, include_aiaas: bool = False
+):
+    """Payload completo del dashboard ejecutivo (API v1), cacheado por sesión."""
+    payload = {
+        "user_id": user_id,
+        "candidates": json.loads(candidates_json),
+        "threshold": threshold,
+        "include_aiaas": include_aiaas,
+    }
+    started = time.perf_counter()
+    data, error = api_request("POST", "/v1/dashboard", payload, timeout=5.0)
+    latency = round((time.perf_counter() - started) * 1000, 1)
+    return data, latency, error
+
+
+@st.cache_data(ttl=10, show_spinner=False)
+def cached_qa_report() -> dict[str, Any]:
+    """Lee la última evidencia de `tests/qa_10_steps.py` (no bloquea si no existe)."""
+    path = Path(__file__).resolve().parent / "reports" / "qa_10_steps.json"
+    if not path.is_file():
+        return {"available": False, "path": str(path)}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["available"] = True
+        data["path"] = str(path)
+        data["modified_at"] = datetime.fromtimestamp(path.stat().st_mtime).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+        return data
+    except Exception as exc:  # noqa: BLE001 - la UI nunca debe romperse por un reporte
+        return {"available": False, "path": str(path), "error": str(exc)}
+
+
 @st.cache_data(ttl=15, show_spinner=False)
 def cached_recommendations(user_id: str, candidates_json: str, threshold: float):
     """La key incluye el vector de features: cambia solo cuando hay interacción real."""
@@ -286,6 +325,8 @@ def invalidate_caches() -> None:
     cached_model_info.clear()
     cached_metrics.clear()
     cached_recommendations.clear()
+    cached_dashboard.clear()
+    cached_qa_report.clear()
 
 
 def local_recommendations(candidates: list[dict[str, Any]], threshold: float = 0.5) -> dict[str, Any]:
@@ -313,6 +354,57 @@ def local_recommendations(candidates: list[dict[str, Any]], threshold: float = 0
         "feature_importances": dict(zip(FEATURE_NAMES, feature_importances(model))),
         "model_fingerprint": model_fingerprint(model),
         "inference_ms": round((time.perf_counter() - started) * 1000, 3),
+        "degraded": True,
+    }
+
+
+def local_dashboard(candidates: list[dict[str, Any]], threshold: float = 0.5) -> dict[str, Any]:
+    """Dashboard de respaldo: misma capa prescriptiva y negocio, sin API.
+
+    Usa exactamente los mismos módulos que el gateway, de modo que las cifras
+    del dashboard no cambian de semántica cuando la API no está disponible.
+    """
+    recommendation = local_recommendations(candidates, threshold)
+    context = {
+        c["product_id"]: {
+            "views": c.get("past_views_product", 0),
+            "cart": c.get("past_cart_adds", 0),
+            "affinity": c.get("user_category_affinity", 0.0),
+            "price_ratio": c.get("price_ratio_user_avg", 1.0),
+        }
+        for c in candidates
+    }
+    prescriptions = prescribe_ranked(
+        recommendation["recommendations"],
+        catalog=CATALOGO,
+        context_by_product=context,
+        limit=len(recommendation["recommendations"]),
+    )
+    business = simulate_business(
+        recommendation["recommendations"],
+        prescriptions,
+        recommendation["model_fingerprint"],
+        catalog=CATALOGO,
+    )
+    return {
+        "user_id": "USR-9999",
+        "threshold": threshold,
+        "model_fingerprint": recommendation["model_fingerprint"],
+        "recommendations": recommendation["recommendations"],
+        "prescriptions": prescriptions,
+        "prescription_summary": prescriptions_summary(prescriptions),
+        "business": business,
+        "quality": {
+            "hybrid_ok": False,
+            "slo_met": recommendation["inference_ms"] < 200,
+            "p95_ms": recommendation["inference_ms"],
+            "p99_ms": recommendation["inference_ms"],
+            "checks": {},
+            "fingerprint": recommendation["model_fingerprint"],
+        },
+        "bus": {"available": False, "consumers": 0, "messages": 0},
+        "aiaas": aiaas_status(),
+        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "degraded": True,
     }
 
@@ -660,6 +752,7 @@ with st.expander("🚀 Instrucciones rápidas — empieza aquí", expanded=False
         4. **Abre** *Pipeline & eventos* para seguir el evento en RabbitMQ y verificar el sistema híbrido.
         5. **Experimenta** en *Laboratorio de la red*: umbral de decisión y entrenamiento en caliente.
         6. **Lee** *Guía y presentación* si necesitas el guion, los conceptos o la resolución de problemas.
+        7. **Cierra** en *Dashboard ejecutivo*: GMV, embudo, prescripciones, salud del bus y QA de 10 pasos.
         """
     )
 
@@ -688,12 +781,13 @@ else:
 k3.metric("Latencia inferencia", f"{latency_ms:.1f} ms", latency_detail)
 k4.metric("Eventos publicados", len(st.session_state.event_log), f"cola: {queue.get('messages', 0)}")
 
-tab1, tab2, tab3, tab4 = st.tabs(
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
     [
         "🛍️ Tienda inteligente",
         "📡 Pipeline & eventos",
         "🧠 Laboratorio de la red",
         "🎓 Guía y presentación",
+        "📊 Dashboard ejecutivo",
     ]
 )
 
@@ -1149,6 +1243,7 @@ with tab4:
         ("Sigue el evento", "En Pipeline & eventos verás el mensaje publicado y el worker ejecutando inferencia."),
         ("Experimenta", "Mueve el umbral, inspecciona importancias o entrena la red en caliente."),
         ("Verifica", "El check hybrid_ok y el SLO de latencia confirman que todo el sistema está operativo."),
+        ("Mide el negocio", "El Dashboard ejecutivo traduce P(compra) en acciones, GMV, embudo y evidencia QA."),
     ]
     pasos_html = "".join(
         f'<div class="step"><div class="step-num">{i}</div>'
@@ -1268,6 +1363,235 @@ with tab4:
         - **Pesos distintos entre workers:** usa `POST /model/reset` para volver al artefacto base.
         """
     )
+
+# ===========================================================================
+# TAB 5 — DASHBOARD EJECUTIVO
+# ===========================================================================
+with tab5:
+    st.subheader("📊 Dashboard ejecutivo")
+    st.markdown(
+        '<div class="intro">Vista de negocio sobre el mismo modelo: la red produce '
+        '<b>P(compra)</b> (predictivo), la política determinista decide la '
+        '<b>siguiente mejor acción</b> (prescriptivo) y aquí se agregan GMV, embudo, '
+        'SLO, bus y evidencia de QA. Si la API no responde, el dashboard se calcula '
+        'en local con los mismos módulos.</div>',
+        unsafe_allow_html=True,
+    )
+
+    dash_controls = st.columns([2, 1])
+    include_aiaas = dash_controls[0].toggle(
+        "Consultar AIaaS para la mejor acción",
+        value=False,
+        help="Opt-in. Si no hay proveedor configurado, se usa el fallback local determinista.",
+    )
+    if dash_controls[1].button("🔄 Actualizar dashboard", width="stretch"):
+        cached_dashboard.clear()
+        cached_qa_report.clear()
+        st.rerun()
+
+    dashboard, dash_latency, dash_error = cached_dashboard(
+        effective_perfil["id"], candidates_json, threshold, include_aiaas
+    )
+    dash_degraded = False
+    if dash_error or not dashboard:
+        dashboard = local_dashboard(candidates, threshold)
+        dash_degraded = True
+
+    business = dashboard.get("business", {})
+    quality = dashboard.get("quality", {})
+    bus = dashboard.get("bus", queue)
+    aiaas = dashboard.get("aiaas", {})
+    prescriptions = dashboard.get("prescriptions", [])
+    summary = dashboard.get("prescription_summary", {})
+
+    st.caption(
+        f"Usuario `{dashboard.get('user_id', effective_perfil['id'])}` · "
+        f"fingerprint `{dashboard.get('model_fingerprint', 'n/a')}` · "
+        f"generado {dashboard.get('generated_at', 'n/a')} · "
+        f"{dash_latency:.1f} ms"
+        + (" · **modo local (API caída)**" if dash_degraded else "")
+    )
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric(
+        "GMV simulado",
+        business.get("gmv_label", "n/a"),
+        f"{business.get('relative_lift_pct', 0)}% uplift",
+    )
+    m2.metric(
+        "Ingreso incremental",
+        business.get("incremental_revenue_label", "n/a"),
+        f"ROI {business.get('roi', 0)}x",
+    )
+    m3.metric(
+        "Conversión",
+        f"{business.get('conversion_rate', 0)}%",
+        f"base {business.get('baseline_conversion_rate', 0)}%",
+    )
+    m4.metric(
+        "p-value",
+        business.get("p_value_label", f"{business.get('p_value', 1):.4f}"),
+        "significativo" if business.get("statistically_significant") else "no significativo",
+    )
+
+    q1, q2, q3, q4 = st.columns(4)
+    q1.metric(
+        "Sistema híbrido",
+        "OK" if quality.get("hybrid_ok") else "revisar",
+        f"SLO {'OK' if quality.get('slo_met') else 'fuera'}",
+    )
+    q2.metric("p95 servidor", f"{quality.get('p95_ms', 0)} ms", "objetivo < 200 ms")
+    q3.metric(
+        "Bus RabbitMQ",
+        "online" if bus.get("available") else "offline",
+        f"{bus.get('consumers', 0)} consumidor(es)",
+    )
+    q4.metric(
+        "AIaaS",
+        aiaas.get("mode", "n/a"),
+        f"timeout {aiaas.get('timeout_seconds', 'n/a')} s",
+    )
+
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown("#### 🔻 Embudo de conversión")
+        funnel = business.get("funnel", [])
+        if funnel:
+            st.bar_chart(
+                pd.DataFrame(funnel).set_index("stage")["count"],
+                height=260,
+            )
+            st.dataframe(
+                pd.DataFrame(funnel).rename(
+                    columns={"stage": "Etapa", "count": "Usuarios"}
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+    with right:
+        st.markdown("#### 💰 Ingreso acumulado")
+        daily = business.get("daily", [])
+        if daily:
+            st.line_chart(
+                pd.DataFrame(daily).set_index("day")["cumulative_clp"],
+                height=260,
+            )
+            st.caption(
+                f"{business.get('period_days', 0)} días simulados · AOV "
+                f"{business.get('aov_label', 'n/a')} · "
+                f"{business.get('incremental_purchases', 0)} compras incrementales"
+            )
+
+    st.divider()
+    st.markdown("#### 🎯 Siguiente mejor acción (prescriptivo determinista)")
+    if prescriptions:
+        cols = st.columns(min(3, len(prescriptions)))
+        for col, item in zip(cols, prescriptions[:3]):
+            with col:
+                st.markdown(
+                    f"""
+                    <div class="card">
+                      <div class="card-head">
+                        <span class="badge badge-top">{item.get('action_label', item.get('action'))}</span>
+                        <span class="badge badge-cat">{item.get('intent', 'n/a')}</span>
+                      </div>
+                      <div class="card-title">{item.get('product_name', item.get('product_id'))}</div>
+                      <div class="card-meta">P(compra) {float(item.get('purchase_probability', 0))*100:.1f}% ·
+                        lift esperado {item.get('expected_lift_pct', 0)}%</div>
+                      <div class="card-desc">{item.get('message', '')}</div>
+                      <div class="card-head">
+                        <span class="price">+{format_clp(item.get('expected_incremental_clp', 0))}</span>
+                        <span class="badge badge-cat">{item.get('discount_pct', 0)}% dcto</span>
+                      </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+        st.caption(
+            f"Mezcla: {summary.get('by_action', {})} · impacto esperado "
+            f"{format_clp(summary.get('expected_incremental_clp', 0))} · "
+            f"intención alta {summary.get('high_intent', 0)}/{summary.get('total', 0)}"
+        )
+        with st.expander("Ver todas las prescripciones y la evidencia"):
+            st.dataframe(
+                pd.DataFrame(prescriptions)[
+                    [
+                        "product_id",
+                        "action_label",
+                        "intent",
+                        "purchase_probability",
+                        "discount_pct",
+                        "expected_lift_pct",
+                        "expected_incremental_clp",
+                        "source",
+                    ]
+                ],
+                width="stretch",
+                hide_index=True,
+            )
+            st.json(prescriptions)
+    else:
+        st.info("No hay prescripciones: publica una interacción y actualiza el dashboard.")
+
+    st.divider()
+    st.markdown("#### 🧪 Evidencia de QA (10 pasos)")
+    qa = cached_qa_report()
+    if qa.get("available"):
+        qa_summary = qa.get("summary", {})
+        qa_cols = st.columns(4)
+        qa_cols[0].metric("Pasos OK", f"{qa_summary.get('passed', 0)}/{qa_summary.get('total', 0)}")
+        qa_cols[1].metric("Resultado", "APROBADO" if qa_summary.get("all_ok") else "CON FALLOS")
+        qa_cols[2].metric("Duración", f"{qa.get('duration_seconds', 0)} s")
+        qa_cols[3].metric("Fingerprint QA", qa.get("model_fingerprint", "n/a"))
+        qa_steps = pd.DataFrame(qa.get("steps", []))
+        if not qa_steps.empty:
+            st.dataframe(
+                qa_steps[["id", "name", "status", "duration_ms", "detail"]].rename(
+                    columns={
+                        "id": "#",
+                        "name": "Paso",
+                        "status": "Estado",
+                        "duration_ms": "ms",
+                        "detail": "Detalle",
+                    }
+                ),
+                width="stretch",
+                hide_index=True,
+            )
+        st.caption(
+            f"Reporte: `{qa.get('path')}` · actualizado {qa.get('modified_at')} · "
+            "regenerar con `python tests/qa_10_steps.py` o `make qa`."
+        )
+    else:
+        st.info(
+            "Aún no hay evidencia. Ejecuta `python tests/qa_10_steps.py` "
+            "(o `make qa`) para generar `reports/qa_10_steps.json` y `.md`."
+        )
+
+    with st.expander("📋 Cobertura de los siete entregables"):
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {"Entregable": "1. Dashboard interactivo", "Implementación": "Esta pestaña + `POST/GET /v1/dashboard`"},
+                    {"Entregable": "2. Testeo de 10 pasos", "Implementación": "`tests/qa_10_steps.py` + `reports/qa_10_steps.*`"},
+                    {"Entregable": "3. Informe de mejora", "Implementación": "`docs/INFORME_MEJORA_PROCESO.md` + métricas aquí"},
+                    {"Entregable": "4. Predictivo/prescriptivo", "Implementación": "P(compra) de la red + `recsys_core/prescriptive.py`"},
+                    {"Entregable": "5. AIaaS", "Implementación": "`recsys_core/aiaas.py` con fallback local obligatorio"},
+                    {"Entregable": "6. APIs REST", "Implementación": "`/v1/recommend`, `/v1/prescribe`, `/v1/events`, `/v1/bus/stats`"},
+                    {"Entregable": "7. Bus de mensajes", "Implementación": "RabbitMQ durable + `docs/MIDDLEWARE_BUS.md`"},
+                ]
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+
+    with st.expander("⚖️ Supuestos de la simulación de negocio"):
+        for line in business.get("assumptions", []):
+            st.markdown(f"- {line}")
+        st.caption(
+            "Las cifras son reproducibles: dependen del fingerprint del modelo y del "
+            "vector de features, no de un número aleatorio por render."
+        )
 
 st.caption(
     "Demo didáctica · pesos reales en `model/model.pth` · "

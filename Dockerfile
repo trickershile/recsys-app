@@ -18,6 +18,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY recsys_core/ ./recsys_core/
 COPY model/ ./model/
+COPY reports/ ./reports/
+COPY tests/ ./tests/
 COPY api.py worker.py app.py ./
 
 RUN useradd --create-home --shell /bin/bash appuser \
