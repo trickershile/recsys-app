@@ -788,13 +788,16 @@ def build_ep3_pdf(filename="EP3_Equipo4_Garay_Retamales_Gallardo.pdf"):
         body
     ))
     
-    # Recuadros de Evidencia 1 y 2
+    # Recuadros de Evidencia 1, 2 y 3 con soporte de inserción automática si existe el archivo
+    ev1_img = Path("evidencia1.png") if Path("evidencia1.png").exists() else (Path("evidencia1.jpg") if Path("evidencia1.jpg").exists() else None)
+    ev1_content = [Image(str(ev1_img), width=480, height=80)] if ev1_img else [Paragraph("<b>[ ESPACIO DESIGNADO: PEGAR CAPTURA DE LA INTERFAZ STREAMLIT :8501 / DASHBOARD ]</b><br/><font size='7' color='#64748B'>(Si guardas una imagen como 'evidencia1.png' en esta carpeta y ejecutas el script, se inserta automáticamente)</font>", ev_placeholder)]
+
     ev1_data = [
-        [Paragraph("<b>EVIDENCIA N.º 1: SISTEMA FUNCIONANDO (STREAMLIT STOREFRONT & DASHBOARD)</b>", ev_title)],
+        [Paragraph("<b>EVIDENCIA N.º 1: SISTEMA FUNCIONANDO (STREAMLIT STOREFRONT &amp; DASHBOARD)</b>", ev_title)],
         [Paragraph("Captura de pantalla de la tienda en <code>http://localhost:8501</code> mostrando ranking de productos, cálculo de probabilidades en tiempo real, pestaña de Laboratorio de Red Neuronal y Dashboard Ejecutivo con métricas de GMV y uplift.", ev_desc)],
-        [Spacer(1, 10)],
-        [Paragraph("<b>[ PEGAR AQUÍ CAPTURA DE PANTALLA DE LA INTERFAZ STREAMLIT :8501 ]</b>", ev_placeholder)],
-        [Spacer(1, 10)]
+        [Spacer(1, 4)],
+        ev1_content,
+        [Spacer(1, 4)]
     ]
     t_ev1 = Table(ev1_data, colWidths=[504])
     t_ev1.setStyle(TableStyle([
@@ -808,12 +811,15 @@ def build_ep3_pdf(filename="EP3_Equipo4_Garay_Retamales_Gallardo.pdf"):
     story.append(t_ev1)
     story.append(Spacer(1, 6))
 
+    ev2_img = Path("evidencia2.png") if Path("evidencia2.png").exists() else (Path("evidencia2.jpg") if Path("evidencia2.jpg").exists() else None)
+    ev2_content = [Image(str(ev2_img), width=480, height=80)] if ev2_img else [Paragraph("<b>[ ESPACIO DESIGNADO: PEGAR CAPTURA DE SWAGGER UI :8014/DOCS Y /VERIFY/HYBRID ]</b><br/><font size='7' color='#64748B'>(Si guardas una imagen como 'evidencia2.png' en esta carpeta y ejecutas el script, se inserta automáticamente)</font>", ev_placeholder)]
+
     ev2_data = [
-        [Paragraph("<b>EVIDENCIA N.º 2: APIs REST EN SWAGGER UI & VERIFICACIÓN HÍBRIDA</b>", ev_title)],
+        [Paragraph("<b>EVIDENCIA N.º 2: APIs REST EN SWAGGER UI &amp; VERIFICACIÓN HÍBRIDA</b>", ev_title)],
         [Paragraph("Captura de pantalla de la documentación Swagger en <code>http://localhost:8014/docs</code> mostrando los endpoints <code>/v1/recommend</code>, <code>/v1/prescribe</code> y el retorno de <code>/verify/hybrid</code> con los 8 checks en verde.", ev_desc)],
-        [Spacer(1, 10)],
-        [Paragraph("<b>[ PEGAR AQUÍ CAPTURA DE PANTALLA DE SWAGGER UI /DOCS Y /VERIFY/HYBRID ]</b>", ev_placeholder)],
-        [Spacer(1, 10)]
+        [Spacer(1, 4)],
+        ev2_content,
+        [Spacer(1, 4)]
     ]
     t_ev2 = Table(ev2_data, colWidths=[504])
     t_ev2.setStyle(TableStyle([
@@ -827,12 +833,15 @@ def build_ep3_pdf(filename="EP3_Equipo4_Garay_Retamales_Gallardo.pdf"):
     story.append(t_ev2)
     story.append(Spacer(1, 6))
 
+    ev3_img = Path("evidencia3.png") if Path("evidencia3.png").exists() else (Path("evidencia3.jpg") if Path("evidencia3.jpg").exists() else None)
+    ev3_content = [Image(str(ev3_img), width=480, height=80)] if ev3_img else [Paragraph("<b>[ ESPACIO DESIGNADO: PEGAR CAPTURA DE CONSOLA RABBITMQ :15672 O TERMINAL QA 10/10 PASS ]</b><br/><font size='7' color='#64748B'>(Si guardas una imagen como 'evidencia3.png' en esta carpeta y ejecutas el script, se inserta automáticamente)</font>", ev_placeholder)]
+
     ev3_data = [
         [Paragraph("<b>EVIDENCIA N.º 3: CONSOLA DE RABBITMQ Y EJECUCIÓN DE PRUEBAS AUTOMATIZADAS</b>", ev_title)],
         [Paragraph("Captura de la interfaz RabbitMQ Management en <code>http://localhost:15672</code> (cola <code>recsys_events</code> y 2 consumidores activos) o salida de terminal de <code>python tests/qa_10_steps.py</code> aprobando los 10 pasos.", ev_desc)],
-        [Spacer(1, 10)],
-        [Paragraph("<b>[ PEGAR AQUÍ CAPTURA DE CONSOLA RABBITMQ O SALIDA DE TERMINAL 10/10 PASS ]</b>", ev_placeholder)],
-        [Spacer(1, 10)]
+        [Spacer(1, 4)],
+        ev3_content,
+        [Spacer(1, 4)]
     ]
     t_ev3 = Table(ev3_data, colWidths=[504])
     t_ev3.setStyle(TableStyle([
