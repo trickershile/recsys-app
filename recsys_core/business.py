@@ -4,7 +4,7 @@ No hay ventas reales en la demo, así que el dashboard no debe inventar cifras
 distintas en cada refresco. Este módulo deriva un escenario **reproducible** a
 partir de la probabilidad media del modelo, la mezcla de prescripciones y un
 fingerprint estable. Las hipótesis se devuelven junto a los números para que el
-informe y la UI sean auditables.
+dashboard y la UI sean auditables.
 """
 
 from __future__ import annotations

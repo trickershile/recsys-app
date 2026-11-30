@@ -15,7 +15,7 @@ en SageMaker; el artefacto se sirve en local/contenedor.
 |---|---|---|
 | 1 | Dashboard interactivo | Pestaña **📊 Dashboard ejecutivo** y `POST/GET /v1/dashboard` |
 | 2 | Testeo de 10 pasos | `python tests/qa_10_steps.py` → `reports/qa_10_steps.{json,md}` |
-| 3 | Informe de mejora | [`docs/INFORME_MEJORA_PROCESO.md`](docs/INFORME_MEJORA_PROCESO.md) |
+| 3 | Informe de mejora | Evidencias en `reports/` + métricas del dashboard |
 | 4 | Predictivo / prescriptivo | P(compra) de PyTorch + `recsys_core/prescriptive.py` |
 | 5 | AIaaS | `recsys_core/aiaas.py` (opt-in, con fallback obligatorio) |
 | 6 | APIs REST | `/v1/recommend`, `/v1/prescribe`, `/v1/events`, `/v1/bus/stats` |
@@ -213,7 +213,6 @@ por paso; el dashboard ejecutivo los muestra automáticamente.
 
 Documentación de la entrega:
 
-- [`docs/INFORME_MEJORA_PROCESO.md`](docs/INFORME_MEJORA_PROCESO.md) — métricas, riesgos y roadmap.
 - [`docs/QA_10_PASOS.md`](docs/QA_10_PASOS.md) — criterios y evidencia del testing.
 - [`docs/MIDDLEWARE_BUS.md`](docs/MIDDLEWARE_BUS.md) — garantías RabbitMQ y mapeo a Kafka.
 

@@ -68,7 +68,7 @@ CSS = """
 [data-testid="stMarkdownContainer"] p { line-height: 1.6; }
 [data-testid="stCaptionContainer"] { font-size: .88rem !important; color: var(--muted) !important; line-height: 1.55; }
 [data-testid="stMetric"] {
-  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+  background: #fff; border: 1px solid var(--line); border-radius: var(--radius);    
   padding: 14px 18px; box-shadow: var(--shadow);
 }
 [data-testid="stMetricLabel"] { font-size: .82rem; color: var(--muted); }
@@ -1252,22 +1252,7 @@ with tab4:
     )
     st.markdown(f'<div class="guide-grid">{pasos_html}</div>', unsafe_allow_html=True)
 
-    st.markdown("### 🎬 Guion de presentación (3 minutos)")
-    st.markdown(
-        """
-        <div class="script-card">
-        <ol>
-          <li><b>Engancha (30 s):</b> “Vamos a ver una tienda que recomienda en tiempo real y explica por qué”.</li>
-          <li><b>Muestra el ranking (40 s):</b> señala el top 3, el P(compra) y la razón de cada tarjeta.</li>
-          <li><b>Crea el cambio (40 s):</b> haz clic en 👁️ Ver o 🛒 Agregar y observa cómo se reordena el catálogo.</li>
-          <li><b>Revela la red (40 s):</b> abre el laboratorio y muestra las 5 features, las importancias y la topología.</li>
-          <li><b>Cuenta el backend (30 s):</b> abre Pipeline & eventos: API síncrona + RabbitMQ + worker con ACK/NACK.</li>
-          <li><b>Cierra con calidez (20 s):</b> reinicia la sesión y muestra el cold-start automático sin historial.</li>
-        </ol>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    
     if verify.get("hybrid_ok"):
         st.success("Estado actual: sistema híbrido operativo · lista para presentar.")
     else:
@@ -1574,7 +1559,7 @@ with tab5:
                 [
                     {"Entregable": "1. Dashboard interactivo", "Implementación": "Esta pestaña + `POST/GET /v1/dashboard`"},
                     {"Entregable": "2. Testeo de 10 pasos", "Implementación": "`tests/qa_10_steps.py` + `reports/qa_10_steps.*`"},
-                    {"Entregable": "3. Informe de mejora", "Implementación": "`docs/INFORME_MEJORA_PROCESO.md` + métricas aquí"},
+                    {"Entregable": "3. Informe de mejora", "Implementación": "Evidencias en `reports/` + métricas de esta pestaña"},
                     {"Entregable": "4. Predictivo/prescriptivo", "Implementación": "P(compra) de la red + `recsys_core/prescriptive.py`"},
                     {"Entregable": "5. AIaaS", "Implementación": "`recsys_core/aiaas.py` con fallback local obligatorio"},
                     {"Entregable": "6. APIs REST", "Implementación": "`/v1/recommend`, `/v1/prescribe`, `/v1/events`, `/v1/bus/stats`"},
