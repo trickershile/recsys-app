@@ -10,8 +10,7 @@ model/worker_stats.json
 model/worker_stats.json.lock
 model/.worker_stats*
 
-# Archivos de presentación, guías de video, evidencias y reportes PDF locales
-*.pdf
+# Archivos locales de guías de video, evidencias y generador PDF
 evidencia*.png
 evidencia*.jpg
 GUIA_VIDEO_EQUIPO.md
