@@ -1,23 +1,23 @@
 # QA de 10 pasos — RecSys híbrido
 
-- **Generado:** 2026-11-30 20:34:46
-- **API:** `http://127.0.0.1:8014`
+- **Generado:** 2026-12-01 20:34:23
+- **API:** `http://api:8000`
 - **Fingerprint:** `f7d504e4f588`
-- **Duración:** 0.46 s
+- **Duración:** 0.47 s
 - **Resultado:** 10/10 pasos OK (APROBADO)
 
 | # | Paso | Estado | Duración | Detalle |
 |---|---|---|---|---|
-| 1 | Artefacto y topología del modelo | **PASS** | 31.3 ms | fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]] |
-| 2 | Contrato de 5 features y cold-start | **PASS** | 29.34 ms | 6 candidatos · 5 features · contrato OK |
-| 3 | SLO de latencia p95 < 200 ms | **PASS** | 163.6 ms | 300 req / 12 hilos · p95 8.42 ms · 0 errores |
-| 4 | API v1 de recomendación | **PASS** | 1.4 ms | 2 recomendaciones · top P=0.996 |
-| 5 | Validación Pydantic de payloads | **PASS** | 5.83 ms | payloads inválidos -> [422, 422, 422] |
-| 6 | Capa prescriptiva v1 | **PASS** | 1.47 ms | 2 prescripciones · SKU-001=CIERRE_ASISTIDO, SKU-006=NUTRIR |
-| 7 | Bus RabbitMQ y ACK del worker | **PASS** | 219.36 ms | consumidores 2 · evento qa-d6ff557f53 en cola · procesados 0->1 · evento_confirmado=True |
-| 8 | Verificación híbrida end-to-end | **PASS** | 2.15 ms | hybrid_ok=True · 8/8 checks |
-| 9 | AIaaS con fallback local | **PASS** | 2.52 ms | modo local-fallback · fuente local-fallback |
-| 10 | Dashboard ejecutivo determinista | **PASS** | 7.78 ms | GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True |
+| 1 | Artefacto y topología del modelo | **PASS** | 11.06 ms | fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]] |
+| 2 | Contrato de 5 features y cold-start | **PASS** | 5.11 ms | 6 candidatos · 5 features · contrato OK |
+| 3 | SLO de latencia p95 < 200 ms | **PASS** | 198.39 ms | 120 req / 12 hilos · p95 28.86 ms · 0 errores |
+| 4 | API v1 de recomendación | **PASS** | 2.25 ms | 2 recomendaciones · top P=0.996 |
+| 5 | Validación Pydantic de payloads | **PASS** | 6.9 ms | payloads inválidos -> [422, 422, 422] |
+| 6 | Capa prescriptiva v1 | **PASS** | 2.59 ms | 2 prescripciones · SKU-001=CIERRE_ASISTIDO, SKU-006=NUTRIR |
+| 7 | Bus RabbitMQ y ACK del worker | **PASS** | 217.45 ms | consumidores 2 · evento qa-cce1636e72 en cola · procesados 1->2 · evento_confirmado=True |
+| 8 | Verificación híbrida end-to-end | **PASS** | 4.23 ms | hybrid_ok=True · 8/8 checks |
+| 9 | AIaaS con fallback local | **PASS** | 6.28 ms | modo local-fallback · fuente local-fallback |
+| 10 | Dashboard ejecutivo determinista | **PASS** | 14.76 ms | GMV $19.756.877 · uplift 57.82% · p-value < 0.0001 · determinista=True |
 
 ## Evidencia por paso
 
@@ -28,10 +28,10 @@ fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]]
 ```json
 {
   "artifact": {
-    "path": "C:\\Users\\victo\\OneDrive\\Escritorio\\recsys-app\\model\\model.pth",
+    "path": "/app/model/model.pth",
     "exists": true,
     "size_bytes": 4871,
-    "modified_at": "2026-11-25 18:25:24"
+    "modified_at": "2026-12-01 01:19:43"
   },
   "layers": [
     [
@@ -79,29 +79,29 @@ fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]]
 
 ### 3. SLO de latencia p95 < 200 ms — PASS
 
-300 req / 12 hilos · p95 8.42 ms · 0 errores
+120 req / 12 hilos · p95 28.86 ms · 0 errores
 
 ```json
 {
-  "requests": 300,
+  "requests": 120,
   "workers": 12,
   "errors": 0,
-  "rps": 1989.73,
-  "p50_client_ms": 5.52,
-  "p95_client_ms": 8.42,
-  "p99_client_ms": 10.64,
+  "rps": 726.18,
+  "p50_client_ms": 13.52,
+  "p95_client_ms": 28.86,
+  "p99_client_ms": 32.58,
   "server_metrics": {
     "target_p95_ms": 200,
     "slo_met": true,
-    "requests": 210,
+    "requests": 396,
     "errors": 0,
     "window_seconds": 60,
-    "rps_60s": 3.5,
-    "p50_ms": 1.642,
-    "p95_ms": 3.609,
-    "p99_ms": 5.086,
-    "max_ms": 28.541,
-    "uptime_seconds": 5.3
+    "rps_60s": 1.28,
+    "p50_ms": 4.025,
+    "p95_ms": 11.032,
+    "p99_ms": 16.09,
+    "max_ms": 16.75,
+    "uptime_seconds": 1467.7
   },
   "slo_target_ms": 200
 }
@@ -122,7 +122,7 @@ fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]]
     },
     {
       "product_id": "SKU-006",
-      "purchase_probability": 0.23348098993301392,
+      "purchase_probability": 0.2334810495376587,
       "recommended": false
     }
   ],
@@ -134,7 +134,7 @@ fingerprint f7d504e4f588 · [[32, 5], [16, 32], [1, 16]]
     "price_ratio_user_avg": 0.14560000598430634
   },
   "model_fingerprint": "f7d504e4f588",
-  "inference_ms": 0.281
+  "inference_ms": 0.334
 }
 ```
 
@@ -230,7 +230,7 @@ payloads inválidos -> [422, 422, 422]
 
 ### 7. Bus RabbitMQ y ACK del worker — PASS
 
-consumidores 2 · evento qa-d6ff557f53 en cola · procesados 0->1 · evento_confirmado=True
+consumidores 2 · evento qa-cce1636e72 en cola · procesados 1->2 · evento_confirmado=True
 
 ```json
 {
@@ -251,12 +251,12 @@ consumidores 2 · evento qa-d6ff557f53 en cola · procesados 0->1 · evento_conf
     "status": "queued",
     "queue": "recsys_events",
     "attempt": 1,
-    "event_id": "qa-d6ff557f53"
+    "event_id": "qa-cce1636e72"
   },
-  "event_id": "qa-d6ff557f53",
-  "processed_before": 0,
-  "processed_after": 1,
-  "last_event_id": "qa-d6ff557f53",
+  "event_id": "qa-cce1636e72",
+  "processed_before": 1,
+  "processed_after": 2,
+  "last_event_id": "qa-cce1636e72",
   "event_confirmed": true,
   "ack_wait_seconds": 0.2
 }
@@ -280,24 +280,24 @@ hybrid_ok=True · 8/8 checks
     "latencia_p95_menor_200ms": true
   },
   "latency": {
-    "requests": 223,
+    "requests": 409,
     "errors": 0,
     "window_seconds": 60,
-    "rps_60s": 3.72,
-    "p50_ms": 1.64,
-    "p95_ms": 3.678,
-    "p99_ms": 6.076,
-    "max_ms": 28.541
+    "rps_60s": 1.5,
+    "p50_ms": 2.876,
+    "p95_ms": 10.785,
+    "p99_ms": 16.09,
+    "max_ms": 16.75
   },
   "worker": {
-    "events_processed": 1,
+    "events_processed": 2,
     "last_probability": 0.9964829683303833,
-    "last_latency_ms": 6.164,
-    "last_event_at": "2026-11-30 20:34:45",
-    "last_event_id": "qa-d6ff557f53",
-    "worker_count": 1,
-    "updated_at": 1796081685.835051,
-    "worker_id": "12724@DESKTOP-2NRFLAC"
+    "last_latency_ms": 42.179,
+    "last_event_at": "2026-12-01 20:34:23",
+    "last_event_id": "qa-cce1636e72",
+    "worker_count": 2,
+    "updated_at": 1796157263.2785704,
+    "worker_id": "1@1bf00423efc5"
   },
   "queue": {
     "available": true,
@@ -359,7 +359,7 @@ modo local-fallback · fuente local-fallback
 
 ### 10. Dashboard ejecutivo determinista — PASS
 
-GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True
+GMV $19.756.877 · uplift 57.82% · p-value < 0.0001 · determinista=True
 
 ```json
 {
@@ -367,11 +367,11 @@ GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True
     "simulated": true,
     "sessions": 5000,
     "period_days": 14,
-    "gmv_clp": 19756878,
-    "gmv_label": "$19.756.878",
+    "gmv_clp": 19756877,
+    "gmv_label": "$19.756.877",
     "baseline_gmv_clp": 12534575,
-    "incremental_revenue_clp": 7222303,
-    "incremental_revenue_label": "$7.222.303",
+    "incremental_revenue_clp": 7222302,
+    "incremental_revenue_label": "$7.222.302",
     "aov_clp": 59688,
     "aov_label": "$59.688",
     "baseline_cvr": 0.042,
@@ -416,99 +416,99 @@ GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True
         "day": "D1",
         "sessions": 297,
         "purchases": 20,
-        "revenue_clp": 1172302,
-        "cumulative_clp": 1172302
+        "revenue_clp": 1172301,
+        "cumulative_clp": 1172301
       },
       {
         "day": "D2",
         "sessions": 388,
         "purchases": 26,
         "revenue_clp": 1533691,
-        "cumulative_clp": 2705993
+        "cumulative_clp": 2705992
       },
       {
         "day": "D3",
         "sessions": 295,
         "purchases": 20,
         "revenue_clp": 1164511,
-        "cumulative_clp": 3870504
+        "cumulative_clp": 3870503
       },
       {
         "day": "D4",
         "sessions": 388,
         "purchases": 26,
-        "revenue_clp": 1531614,
-        "cumulative_clp": 5402118
+        "revenue_clp": 1531613,
+        "cumulative_clp": 5402116
       },
       {
         "day": "D5",
         "sessions": 351,
         "purchases": 23,
-        "revenue_clp": 1388829,
-        "cumulative_clp": 6790947
+        "revenue_clp": 1388828,
+        "cumulative_clp": 6790944
       },
       {
         "day": "D6",
         "sessions": 409,
         "purchases": 27,
         "revenue_clp": 1616475,
-        "cumulative_clp": 8407422
+        "cumulative_clp": 8407419
       },
       {
         "day": "D7",
         "sessions": 293,
         "purchases": 19,
         "revenue_clp": 1158029,
-        "cumulative_clp": 9565451
+        "cumulative_clp": 9565448
       },
       {
         "day": "D8",
         "sessions": 398,
         "purchases": 26,
         "revenue_clp": 1571165,
-        "cumulative_clp": 11136616
+        "cumulative_clp": 11136613
       },
       {
         "day": "D9",
         "sessions": 368,
         "purchases": 24,
         "revenue_clp": 1452851,
-        "cumulative_clp": 12589467
+        "cumulative_clp": 12589464
       },
       {
         "day": "D10",
         "sessions": 324,
         "purchases": 21,
         "revenue_clp": 1278639,
-        "cumulative_clp": 13868106
+        "cumulative_clp": 13868103
       },
       {
         "day": "D11",
         "sessions": 335,
         "purchases": 22,
         "revenue_clp": 1324058,
-        "cumulative_clp": 15192164
+        "cumulative_clp": 15192161
       },
       {
         "day": "D12",
         "sessions": 380,
         "purchases": 25,
         "revenue_clp": 1499628,
-        "cumulative_clp": 16691792
+        "cumulative_clp": 16691789
       },
       {
         "day": "D13",
         "sessions": 372,
         "purchases": 25,
         "revenue_clp": 1469316,
-        "cumulative_clp": 18161108
+        "cumulative_clp": 18161105
       },
       {
         "day": "D14",
         "sessions": 402,
         "purchases": 27,
-        "revenue_clp": 1595770,
-        "cumulative_clp": 19756878
+        "revenue_clp": 1595772,
+        "cumulative_clp": 19756877
       }
     ],
     "assumptions": [
@@ -542,17 +542,17 @@ GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True
       "latencia_p95_menor_200ms": true
     },
     "slo_met": true,
-    "p95_ms": 3.678,
-    "p99_ms": 6.076,
+    "p95_ms": 10.785,
+    "p99_ms": 16.09,
     "latency": {
-      "requests": 226,
+      "requests": 412,
       "errors": 0,
       "window_seconds": 60,
-      "rps_60s": 3.77,
-      "p50_ms": 1.611,
-      "p95_ms": 3.678,
-      "p99_ms": 6.076,
-      "max_ms": 28.541
+      "rps_60s": 1.55,
+      "p50_ms": 2.849,
+      "p95_ms": 10.785,
+      "p99_ms": 16.09,
+      "max_ms": 16.75
     },
     "fingerprint": "f7d504e4f588"
   },
@@ -578,7 +578,7 @@ GMV $19.756.878 · uplift 57.82% · p-value < 0.0001 · determinista=True
       "fallbacks": 1,
       "last_error": null,
       "last_latency_ms": null,
-      "last_call_at": "2026-11-30 20:34:46",
+      "last_call_at": "2026-12-01 20:34:23",
       "last_source": "local-fallback"
     }
   },
