@@ -74,10 +74,19 @@ docker compose up --build
 - API / Swagger: <http://localhost:8000/docs> en Docker (`http://127.0.0.1:8014/docs` en local)
 - RabbitMQ Management: <http://localhost:15672> (`guest` / `guest`)
 
-### Opción B: local
+### Opción B: local (automático o manual)
+
+Automático en 1 comando:
+
+```powershell
+.\start_demo.ps1   # Windows PowerShell
+./start_demo.sh    # Linux / macOS
+```
+
+Manual paso a paso:
 
 ```bash
-python -m venv .venv && .\.venv\Scripts\activate   # Windows
+python -m venv .venv && .\.venv\Scripts\activate   # Windows (en Linux/Mac: source .venv/bin/activate)
 pip install -r requirements.txt
 docker compose up -d rabbitmq                       # solo el broker
 python -m uvicorn api:app --port 8014               # terminal 1

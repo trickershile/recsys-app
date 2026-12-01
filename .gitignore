@@ -7,3 +7,12 @@ __pycache__/
 *.log
 model/PaxHeaders.X/
 model/worker_stats.json
+model/worker_stats.json.lock
+model/.worker_stats*
+
+# Archivos de presentación, guías de video, evidencias y reportes PDF locales
+*.pdf
+evidencia*.png
+evidencia*.jpg
+GUIA_VIDEO_EQUIPO.md
+generate_ep3_pdf.py

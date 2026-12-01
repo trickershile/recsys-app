@@ -8,5 +8,14 @@ __pycache__
 .env
 .pytest_cache
 *.log
+*.pdf
+evidencia*.png
+evidencia*.jpg
+generate_ep3_pdf.py
 README.md
+GUIA_VIDEO_EQUIPO.md
 Makefile
+start_demo.ps1
+start_demo.sh
+model/worker_stats.json*
+model/.worker_stats*

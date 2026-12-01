@@ -1,9 +1,10 @@
 """Prueba de carga con Locust para el RecSys Híbrido (FastAPI).
 
 Uso:
+    # Contra API local (:8014)
     locust -f tests/locustfile.py --headless -u 20 -r 5 --run-time 30s --host http://127.0.0.1:8014
-    o abrir la UI web de Locust ejecutando simplemente:
-    locust -f tests/locustfile.py --host http://127.0.0.1:8014
+    # Contra Docker Compose (:8000)
+    locust -f tests/locustfile.py --headless -u 20 -r 5 --run-time 30s --host http://localhost:8000
 """
 
 import random
